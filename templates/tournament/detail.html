@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}{{ tournament.name }}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-start mb-4">
+  <div>
+    <h1 class="mb-1">{{ tournament.name }}</h1>
+    <p class="text-muted mb-0">{{ tournament.participants | length }} hráčů</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if tournament.status == 'setup' %}
+      {% if tournament.stages %}
+        <form method="post" action="{{ url_for('tournament.start', tid=tournament.id) }}">
+          <button class="btn btn-success">▶ Spustit turnaj</button>
+        </form>
+      {% endif %}
+      <a href="{{ url_for('tournament.setup_stages', tid=tournament.id) }}" class="btn btn-outline-secondary">
+        {{ 'Upravit fáze' if tournament.stages else 'Nastavit fáze →' }}
+      </a>
+    {% elif tournament.status == 'running' and active_stage %}
+      <a href="{{ url_for('stage.view', sid=active_stage.id) }}" class="btn btn-success">
+        Aktivní fáze →
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Stages overview -->
+<h5 class="mb-2">Fáze turnaje</h5>
+{% if tournament.stages %}
+<div class="list-group mb-4">
+  {% for s in tournament.stages %}
+  <div class="list-group-item d-flex justify-content-between align-items-center">
+    <div>
+      <strong>{{ s.name }}</strong>
+      <small class="text-muted ms-2">
+        {% if s.type in ('group', 'performance') %}
+          {{ s.config.num_groups }} skup. · top {{ s.config.qualifiers_per_group }} postupují
+        {% elif s.type == 'playoff' %}
+          na {{ s.config.wins_needed_default }} vítězství
+          {%- if s.config.round_overrides %} · {{ s.config.round_overrides | tojson }}{% endif %}
+        {% endif %}
+      </small>
+    </div>
+    {% if s.status == 'active' %}
+      <a href="{{ url_for('stage.view', sid=s.id) }}" class="btn btn-sm btn-success">Zobrazit →</a>
+    {% elif s.status == 'finished' %}
+      <a href="{{ url_for('stage.view', sid=s.id) }}" class="btn btn-sm btn-outline-secondary">Výsledky</a>
+    {% else %}
+      <span class="badge bg-light text-muted border">Čeká</span>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="text-muted">
+  <a href="{{ url_for('tournament.setup_stages', tid=tournament.id) }}">Nastavte fáze turnaje.</a>
+</p>
+{% endif %}
+
+<!-- Participants -->
+<h5 class="mb-2">Účastníci</h5>
+<div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 g-2 mb-4">
+  {% for p in tournament.participants %}
+  <div class="col">
+    <div class="border rounded px-2 py-1 small bg-light">{{ p.name }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

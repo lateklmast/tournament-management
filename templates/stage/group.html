@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}{{ stage.name }}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="mb-1">{{ stage.name }}</h1>
+    <a href="{{ url_for('tournament.detail', tid=stage.tournament_id) }}" class="text-muted small">
+      ← {{ stage.tournament.name }}
+    </a>
+  </div>
+  {% if stage.status == 'active' %}
+  <form method="post" action="{{ url_for('tournament.advance', tid=stage.tournament_id) }}">
+    <button class="btn btn-success"
+            onclick="return confirm('Ukončit fázi a postoupit do další?')">Postoupit →</button>
+  </form>
+  {% endif %}
+</div>
+
+{% for gd in groups_data %}
+{% set g = gd.group %}
+<div class="card mb-4">
+  <div class="card-header fw-bold">Skupina {{ g.name }}</div>
+  <div class="card-body p-0">
+
+    <!-- Standings -->
+    <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-3">#</th>
+            <th>Hráč</th>
+            <th class="text-center">Z</th>
+            <th class="text-center">V</th>
+            <th class="text-center">R</th>
+            <th class="text-center">P</th>
+            <th class="text-center">GF</th>
+            <th class="text-center">GA</th>
+            <th class="text-center">±</th>
+            <th class="text-center fw-bold">Body</th>
+            <th class="text-center text-muted">%</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in gd.standings %}
+          <tr class="{{ 'table-success' if row.pos <= gd.qualifiers_n else '' }}">
+            <td class="ps-3 text-muted">{{ row.pos }}</td>
+            <td>{{ row.participant.name }}</td>
+            <td class="text-center">{{ row.gp }}</td>
+            <td class="text-center">{{ row.w }}</td>
+            <td class="text-center">{{ row.d }}</td>
+            <td class="text-center">{{ row.l }}</td>
+            <td class="text-center">{{ row.gf }}</td>
+            <td class="text-center">{{ row.ga }}</td>
+            <td class="text-center">{{ '+' if row.gd > 0 else '' }}{{ row.gd }}</td>
+            <td class="text-center fw-bold">{{ row.pts }}</td>
+            <td class="text-center text-muted small">{{ '%.3f' % row.pct }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Match schedule grouped by round -->
+    {% set ns = namespace(cur_round=0) %}
+    {% for m in g.matches %}
+      {% if m.round != ns.cur_round %}
+        {% set ns.cur_round = m.round %}
+        <div class="px-3 pt-3 pb-1">
+          <small class="text-muted fw-semibold text-uppercase">Kolo {{ m.round }}</small>
+        </div>
+      {% endif %}
+      <div class="d-flex align-items-center px-3 py-2 border-top gap-2">
+        <span class="flex-grow-1 text-end
+          {{ 'fw-bold text-success' if m.status == 'finished' and m.home_score > m.away_score else '' }}">
+          {{ m.home.name }}
+        </span>
+        <div class="text-center px-2" style="min-width:70px">
+          {% if m.status == 'finished' %}
+            <strong>{{ m.home_score }} : {{ m.away_score }}</strong>
+          {% else %}
+            <span class="text-muted">–</span>
+          {% endif %}
+        </div>
+        <span class="flex-grow-1
+          {{ 'fw-bold text-success' if m.status == 'finished' and m.away_score > m.home_score else '' }}">
+          {{ m.away.name }}
+        </span>
+        <div style="min-width:70px" class="text-end">
+          {% if stage.status == 'active' %}
+            {% if m.status == 'pending' %}
+              <a href="{{ url_for('match.result', mid=m.id) }}" class="btn btn-sm btn-outline-primary">Zadat</a>
+            {% else %}
+              <form method="post" action="{{ url_for('match.reset', mid=m.id) }}" class="d-inline">
+                <button class="btn btn-sm btn-outline-danger" title="Opravit výsledek">↺</button>
+              </form>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+
+  </div>
+</div>
+{% endfor %}
+
+{% endblock %}

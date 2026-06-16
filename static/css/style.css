@@ -1,0 +1,7 @@
+.table-success td {
+  background-color: rgba(25, 135, 84, .08) !important;
+}
+
+.card.border-primary {
+  box-shadow: 0 0 0 .15rem rgba(13, 110, 253, .25);
+}

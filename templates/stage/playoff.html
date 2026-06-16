@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}{{ stage.name }}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="mb-1">{{ stage.name }}</h1>
+    <a href="{{ url_for('tournament.detail', tid=stage.tournament_id) }}" class="text-muted small">
+      ← {{ stage.tournament.name }}
+    </a>
+  </div>
+</div>
+
+<div class="row g-4 align-items-start">
+{% for rd in rounds %}
+<div class="col-md-auto" style="min-width:220px">
+  <h5 class="mb-3 text-muted">{{ rd.label }}</h5>
+
+  {% for s in rd.series %}
+  <div class="card mb-3
+    {{ 'border-success' if s.status == 'finished'
+       else 'border-primary border-2' if s.status == 'active'
+       else 'border-light' }}">
+    <div class="card-body py-2 px-3">
+
+      <!-- Player 1 -->
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="{{ 'fw-bold text-success' if s.winner_id and s.winner_id == s.p1_id else '' }}">
+          {{ s.p1.name if s.p1 else '?' }}
+        </span>
+        <span class="badge {{ 'bg-success' if s.winner_id == s.p1_id else 'bg-secondary' }} ms-2">
+          {{ s.p1_wins }}
+        </span>
+      </div>
+
+      <!-- Player 2 -->
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="{{ 'fw-bold text-success' if s.winner_id and s.winner_id == s.p2_id else '' }}">
+          {{ s.p2.name if s.p2 else '?' }}
+        </span>
+        <span class="badge {{ 'bg-success' if s.winner_id == s.p2_id else 'bg-secondary' }} ms-2">
+          {{ s.p2_wins }}
+        </span>
+      </div>
+
+      <!-- Footer -->
+      <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center">
+        <small class="text-muted">na {{ s.wins_needed }}× vítězství</small>
+        {% if s.status == 'active' and stage.status == 'active' %}
+          <a href="{{ url_for('series.game', sid=s.id) }}" class="btn btn-sm btn-primary">Zadat hru</a>
+        {% elif s.status == 'finished' %}
+          <div class="d-flex align-items-center gap-1">
+            <small class="text-success">✓</small>
+            {% if stage.status == 'active' %}
+            <form method="post" action="{{ url_for('series.remove_last_game', sid=s.id) }}" class="d-inline">
+              <button class="btn btn-sm btn-outline-danger" title="Zrušit poslední hru">↺</button>
+            </form>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+{% endfor %}
+</div>
+
+{% endblock %}

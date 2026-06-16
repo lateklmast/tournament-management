@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Turnaje{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="mb-0">Turnaje</h1>
+  <a href="{{ url_for('tournament.new') }}" class="btn btn-primary">+ Nový turnaj</a>
+</div>
+
+{% if tournaments %}
+<div class="list-group">
+  {% for t in tournaments %}
+  <a href="{{ url_for('tournament.detail', tid=t.id) }}"
+     class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+    <div>
+      <strong>{{ t.name }}</strong>
+      <small class="text-muted ms-2">{{ t.participants | length }} hráčů</small>
+    </div>
+    {% if t.status == 'setup' %}
+      <span class="badge bg-secondary">Příprava</span>
+    {% elif t.status == 'running' %}
+      <span class="badge bg-success">Probíhá</span>
+    {% else %}
+      <span class="badge bg-dark">Ukončen</span>
+    {% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<p class="text-muted">Zatím žádné turnaje.</p>
+{% endif %}
+
+{% endblock %}
